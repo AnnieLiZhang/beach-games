@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Crab Patch">
+<title>Crab Patch</title>
+<style>
+  :root{
+    --sea-deep:#0B6E7A; --sea:#1BA4B4;
+    --sand:#F3C97F; --sand-dark:#D9A855; --sand-open:#FCEBCF;
+    --coral:#FF6B5A; --shell:#FFF7EA; --ink:#173A4A;
+    --tide:20px; --cols:7;
+    --n1:#1E7FA8; --n2:#2E8B57; --n3:#E4553F; --n4:#6A4FB6;
+    --n5:#B4531B; --n6:#0E7490; --n7:#5A4433; --n8:#57534E;
+    --display:"Chalkboard SE","Marker Felt","Comic Sans MS",system-ui,sans-serif;
+    --body:"Avenir Next","Avenir",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; height:100%; overscroll-behavior:none;}
+  body{
+    font-family:var(--body); color:var(--ink);
+    background:radial-gradient(120% 80% at 50% -10%, #7FE0E8 0%, var(--sea) 45%, var(--sea-deep) 100%);
+    display:flex; align-items:center; justify-content:center;
+    padding:max(16px, env(safe-area-inset-top)) 12px max(20px, env(safe-area-inset-bottom));
+    -webkit-user-select:none; user-select:none;
+    -webkit-touch-callout:none;
+    touch-action:manipulation;
+    -webkit-font-smoothing:antialiased;
+  }
+  .card{
+    position:relative; width:min(720px,100%);
+    background:var(--shell); border-radius:28px;
+    padding:18px 18px calc(14px + var(--tide));
+    box-shadow:0 16px 0 rgba(11,110,122,.28), 0 28px 56px rgba(9,60,70,.35);
+    overflow:hidden; transition:padding-bottom .5s ease;
+  }
+  .tide{position:absolute; left:0; right:0; bottom:0; height:var(--tide); overflow:hidden; pointer-events:none; transition:height .5s ease;}
+  .tide svg{position:absolute; bottom:0; left:0; width:200%; height:100%; animation:drift 9s linear infinite;}
+  .tide svg.back{opacity:.45; animation-duration:14s; animation-direction:reverse;}
+  @keyframes drift{from{transform:translateX(0);} to{transform:translateX(-50%);}}
+
+  h1{font-family:var(--display); font-size:clamp(24px,4.4vw,36px); margin:0;}
+  .tagline{margin:2px 0 0; font-size:13px; font-weight:600; color:#5C7C89;}
+  header{display:flex; align-items:flex-end; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px;}
+
+  .levels{display:flex; gap:8px;}
+  .chip{
+    font-family:var(--body); font-size:14px; font-weight:700;
+    padding:12px 16px; border-radius:999px; min-height:46px;
+    border:2px solid var(--sand-dark); background:#fff; color:var(--ink); cursor:pointer;
+  }
+  .chip[aria-pressed="true"]{background:var(--sand); box-shadow:inset 0 -3px 0 rgba(0,0,0,.08);}
+
+  .bar{display:flex; align-items:center; gap:8px; background:#EAF6F7; border-radius:18px; padding:9px 10px; margin-bottom:12px; flex-wrap:wrap;}
+  .stat{font-family:var(--display); font-size:18px; background:#fff; border-radius:12px; padding:8px 12px; min-width:76px; text-align:center; box-shadow:inset 0 -2px 0 rgba(0,0,0,.06);}
+  .tools{display:flex; gap:8px; margin-left:auto;}
+  .tool{
+    font-family:var(--body); font-weight:700; font-size:15px;
+    border:2px solid transparent; border-radius:14px; padding:11px 16px; min-height:46px;
+    background:#fff; color:#5C7C89; cursor:pointer;
+  }
+  .tool[aria-pressed="true"]{background:var(--coral); color:#fff; box-shadow:inset 0 -3px 0 rgba(0,0,0,.14);}
+  .restart{border:none; background:var(--sea-deep); color:#fff; font-family:var(--display); font-size:16px; padding:11px 16px; min-height:46px; border-radius:14px; cursor:pointer; box-shadow:inset 0 -3px 0 rgba(0,0,0,.2);}
+  .restart:active{transform:translateY(1px);}
+
+  /* fluid board: always fits the screen, whatever the grid size */
+  .board{
+    display:grid; gap:min(1.2vw,6px);
+    grid-template-columns:repeat(var(--cols), 1fr);
+    padding:min(1.6vw,10px);
+    background:var(--sand-dark); border-radius:18px;
+    width:100%; margin:0 auto;
+  }
+  .board.shake{animation:shake .45s;}
+  @keyframes shake{10%,90%{transform:translateX(-2px);} 25%,75%{transform:translateX(4px);} 50%{transform:translateX(-5px);}}
+
+  .cell{
+    width:100%; aspect-ratio:1/1; border:none; border-radius:10px; padding:0;
+    font-family:var(--display);
+    font-size:clamp(15px, calc(46vw / var(--cols)), 26px);
+    line-height:1; display:flex; align-items:center; justify-content:center;
+    cursor:pointer; -webkit-touch-callout:none;
+    background:
+      radial-gradient(1.2px 1.2px at 25% 30%, rgba(255,255,255,.85) 50%, transparent 51%),
+      radial-gradient(1.2px 1.2px at 70% 65%, rgba(140,90,20,.35) 50%, transparent 51%),
+      var(--sand);
+    box-shadow:inset 0 -4px 0 rgba(150,95,20,.35);
+    transition:transform .08s ease, filter .12s ease;
+  }
+  .cell.press{filter:brightness(1.12); transform:scale(.94);}
+  .cell.open{background:var(--sand-open); box-shadow:inset 0 2px 4px rgba(150,110,50,.25); cursor:default;}
+  .cell.crab{background:#FFD9D2; box-shadow:inset 0 2px 4px rgba(180,60,40,.2);}
+  .cell.boom{background:var(--coral);}
+  .cell.pop{animation:pop .4s ease;}
+  @keyframes pop{0%{transform:scale(.4) rotate(-12deg);} 60%{transform:scale(1.18) rotate(6deg);} 100%{transform:scale(1);}}
+  .n1{color:var(--n1);} .n2{color:var(--n2);} .n3{color:var(--n3);} .n4{color:var(--n4);}
+  .n5{color:var(--n5);} .n6{color:var(--n6);} .n7{color:var(--n7);} .n8{color:var(--n8);}
+
+  .message{margin:12px 0 0; text-align:center; font-family:var(--display); font-size:19px; min-height:26px;}
+  .message small{display:block; font-family:var(--body); font-weight:600; font-size:13px; color:#5C7C89; margin-top:3px;}
+  .how{margin:10px auto 0; max-width:540px; font-size:13px; line-height:1.5; color:#5C7C89; text-align:center;}
+  .how b{color:var(--ink);}
+  .chip:focus-visible,.tool:focus-visible,.cell:focus-visible,.restart:focus-visible{outline:3px solid var(--coral); outline-offset:2px;}
+  @media (prefers-reduced-motion:reduce){*{animation:none !important; transition:none !important;}}
+</style>
+</head>
+<body>
+<main class="card">
+  <header>
+    <div>
+      <h1>Crab Patch</h1>
+      <p class="tagline">Dig up the beach. Don't wake the crabs.</p>
+    </div>
+    <div class="levels" role="group" aria-label="Beach size">
+      <button class="chip" data-level="tide">Tide pool</button>
+      <button class="chip" data-level="sandbar">Sandbar</button>
+      <button class="chip" data-level="big">Big beach</button>
+    </div>
+  </header>
+
+  <div class="bar">
+    <div class="stat" id="crabCount">🦀 6</div>
+    <div class="stat" id="timer">0:00</div>
+    <div class="tools">
+      <button class="tool" id="digMode" aria-pressed="true">🪣 Dig</button>
+      <button class="tool" id="flagMode" aria-pressed="false">🚩 Flag</button>
+      <button class="tool" id="sound" aria-pressed="true">🔊</button>
+      <button class="restart" id="restart">New beach</button>
+    </div>
+  </div>
+
+  <div class="board" id="board" role="grid" aria-label="Beach grid"></div>
+
+  <p class="message" id="message">Tap any square to start digging.</p>
+  <p class="how">
+    A number says <b>how many crabs are hiding in the squares around it</b>. Think it's a crab? Tap
+    <b>🚩 Flag</b>, then tap the square — or just <b>press and hold</b> it. Clear all the plain sand to win.
+  </p>
+
+  <div class="tide" aria-hidden="true">
+    <svg class="back" viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="M0,30 C150,55 250,5 400,30 C550,55 650,5 800,30 C950,55 1050,5 1200,30 L1200,60 L0,60 Z" fill="#7FE0E8"/></svg>
+    <svg viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="M0,34 C150,10 250,58 400,34 C550,10 650,58 800,34 C950,10 1050,58 1200,34 L1200,60 L0,60 Z" fill="#1BA4B4"/></svg>
+  </div>
+</main>
+
+<script>
+(function(){
+  const LEVELS={
+    tide:{cols:7,rows:7,crabs:6},
+    sandbar:{cols:10,rows:10,crabs:14},
+    big:{cols:13,rows:11,crabs:26}
+  };
+  const boardEl=document.getElementById('board'), msgEl=document.getElementById('message');
+  const crabEl=document.getElementById('crabCount'), timerEl=document.getElementById('timer');
+  const cardEl=document.querySelector('.card');
+  const digBtn=document.getElementById('digMode'), flagBtn=document.getElementById('flagMode'), soundBtn=document.getElementById('sound');
+
+  let level='tide', cols,rows,crabs, cells=[], started=false, over=false;
+  let flagMode=false, soundOn=true, opened=0, flags=0, t0=null, tick=null, cursor=0;
+
+  /* ---- audio (iOS needs the context created + resumed inside a real touch) ---- */
+  let actx=null;
+  function unlockAudio(){
+    if(actx) { if(actx.state==='suspended') actx.resume(); return; }
+    try{
+      actx=new (window.AudioContext||window.webkitAudioContext)();
+      const b=actx.createBuffer(1,1,22050), s=actx.createBufferSource();
+      s.buffer=b; s.connect(actx.destination); s.start(0);
+    }catch(e){}
+  }
+  document.addEventListener('touchstart', unlockAudio, {once:true});
+  document.addEventListener('mousedown', unlockAudio, {once:true});
+  function beep(f,d,type='sine',v=.08){
+    if(!soundOn||!actx) return;
+    try{
+      const o=actx.createOscillator(), g=actx.createGain();
+      o.type=type; o.frequency.value=f;
+      g.gain.setValueAtTime(v,actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+d);
+      o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime+d);
+    }catch(e){}
+  }
+  const sDig=()=>beep(420,.08,'triangle');
+  const sFlag=()=>beep(700,.09,'square',.05);
+  const sWin=()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.18,'sine',.07),i*130));
+  const sCrab=()=>{beep(180,.3,'sawtooth',.06); setTimeout(()=>beep(120,.35,'sawtooth',.06),120);};
+  function buzz(ms){ if(navigator.vibrate) navigator.vibrate(ms); }
+
+  /* ---- build ---- */
+  function build(){
+    const cfg=LEVELS[level];
+    cols=cfg.cols; rows=cfg.rows; crabs=cfg.crabs;
+    started=false; over=false; opened=0; flags=0; cursor=0;
+    stopClock(); timerEl.textContent='0:00';
+    cardEl.style.setProperty('--tide','20px');
+    boardEl.style.setProperty('--cols',cols);
+    document.documentElement.style.setProperty('--cols',cols);
+    msgEl.innerHTML='Tap any square to start digging.';
+
+    cells=Array.from({length:cols*rows},(_,i)=>({i,crab:false,near:0,open:false,flag:false,el:null}));
+    boardEl.innerHTML='';
+    cells.forEach(c=>{
+      const b=document.createElement('button');
+      b.className='cell'; b.type='button';
+      b.tabIndex = c.i===0?0:-1;
+      b.setAttribute('aria-label','Sand square');
+      c.el=b; wire(b,c); boardEl.appendChild(b);
+    });
+    updateCount();
+    document.querySelectorAll('.chip').forEach(ch=>ch.setAttribute('aria-pressed',String(ch.dataset.level===level)));
+  }
+
+  function neighbors(i){
+    const x=i%cols, y=(i/cols)|0, out=[];
+    for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){
+      if(!dx&&!dy) continue;
+      const nx=x+dx, ny=y+dy;
+      if(nx>=0&&nx<cols&&ny>=0&&ny<rows) out.push(ny*cols+nx);
+    }
+    return out;
+  }
+  function seed(safe){
+    const banned=new Set([safe,...neighbors(safe)]);
+    const pool=cells.map(c=>c.i).filter(i=>!banned.has(i));
+    for(let k=pool.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1)); [pool[k],pool[j]]=[pool[j],pool[k]];}
+    pool.slice(0,Math.min(crabs,pool.length)).forEach(i=>cells[i].crab=true);
+    cells.forEach(c=>{c.near=neighbors(c.i).filter(n=>cells[n].crab).length;});
+  }
+
+  /* ---- input: one path for touch, one for mouse, never both ---- */
+  function wire(btn,c){
+    let hold=null, held=false, moved=false, touching=false;
+
+    const startPress=()=>{
+      if(over||c.open) { if(!over && c.open) {} }
+      held=false; moved=false;
+      btn.classList.add('press');
+      clearTimeout(hold);
+      hold=setTimeout(()=>{ held=true; btn.classList.remove('press'); buzz(18); toggleFlag(c); }, 450);
+    };
+    const cancelPress=()=>{ clearTimeout(hold); btn.classList.remove('press'); };
+    const finish=shift=>{
+      if(held){ held=false; return; }
+      focusCell(c.i);
+      if(shift||flagMode) toggleFlag(c); else dig(c);
+    };
+
+    btn.addEventListener('touchstart', e=>{ e.preventDefault(); touching=true; startPress(); }, {passive:false});
+    btn.addEventListener('touchmove', ()=>{ moved=true; cancelPress(); });
+    btn.addEventListener('touchend', e=>{
+      e.preventDefault(); cancelPress();
+      if(!moved) finish(false);
+      setTimeout(()=>{touching=false;},350);
+    }, {passive:false});
+    btn.addEventListener('touchcancel', ()=>{ cancelPress(); touching=false; });
+
+    btn.addEventListener('mousedown', e=>{ if(touching||e.button!==0) return; startPress(); });
+    btn.addEventListener('mouseup', ()=>{ if(!touching) cancelPress(); });
+    btn.addEventListener('mouseleave', ()=>{ cancelPress(); held=false; });
+    btn.addEventListener('click', e=>{ if(touching) return; cancelPress(); finish(e.shiftKey); });
+    btn.addEventListener('contextmenu', e=>{ e.preventDefault(); if(!touching) toggleFlag(c); });
+  }
+
+  function toggleFlag(c){
+    if(over||c.open) return;
+    c.flag=!c.flag; flags+=c.flag?1:-1;
+    c.el.textContent=c.flag?'🚩':'';
+    c.el.setAttribute('aria-label', c.flag?'Flagged square':'Sand square');
+    sFlag(); updateCount();
+    msgEl.innerHTML = c.flag ? 'Flag planted. 🚩' : 'Flag pulled up.';
+  }
+
+  function dig(c){
+    if(over||c.flag) return;
+    if(!started){ seed(c.i); started=true; startClock(); }
+    if(c.open){ chord(c); return; }
+    if(c.crab){ lose(c); return; }
+    flood(c); sDig();
+    if(!over) msgEl.innerHTML='Nice digging.';
+    checkWin();
+  }
+
+  function flood(start){
+    const stack=[start];
+    while(stack.length){
+      const c=stack.pop();
+      if(c.open||c.flag||c.crab) continue;
+      c.open=true; opened++;
+      c.el.classList.add('open'); c.el.tabIndex=-1;
+      if(c.near>0){
+        c.el.textContent=c.near; c.el.classList.add('n'+c.near);
+        c.el.setAttribute('aria-label',c.near+' crabs nearby');
+      }else{
+        c.el.textContent=''; c.el.setAttribute('aria-label','Empty sand');
+        neighbors(c.i).forEach(n=>{ if(!cells[n].open) stack.push(cells[n]); });
+      }
+    }
+    tideUp();
+  }
+
+  function chord(c){
+    if(c.near===0) return;
+    const nb=neighbors(c.i).map(i=>cells[i]);
+    if(nb.filter(n=>n.flag).length!==c.near) return;
+    const wrong=nb.find(n=>!n.flag&&n.crab);
+    if(wrong){ lose(wrong); return; }
+    nb.forEach(n=>{ if(!n.flag&&!n.open) flood(n); });
+    sDig(); checkWin();
+  }
+
+  function tideUp(){
+    const pct=opened/(cols*rows-crabs);
+    cardEl.style.setProperty('--tide',(20+pct*22).toFixed(1)+'px');
+  }
+
+  function lose(hit){
+    over=true; stopClock(); sCrab(); buzz([30,60,30]);
+    cells.forEach(c=>{
+      if(c.crab&&!c.flag){ c.el.classList.add('open','crab','pop'); c.el.textContent='🦀'; }
+      if(c.flag&&!c.crab) c.el.textContent='❌';
+    });
+    hit.el.classList.add('boom');
+    boardEl.classList.add('shake');
+    setTimeout(()=>boardEl.classList.remove('shake'),500);
+    msgEl.innerHTML='A crab woke up! 🦀 <small>No worries — tap New beach and try again.</small>';
+  }
+
+  function checkWin(){
+    if(opened!==cols*rows-crabs) return;
+    over=true; stopClock(); sWin(); buzz(40);
+    cells.forEach((c,k)=>{
+      if(c.crab&&!c.flag){
+        c.flag=true; flags++;
+        setTimeout(()=>{ c.el.classList.add('pop'); c.el.textContent='🚩'; },(k%cols)*30);
+      }
+    });
+    updateCount();
+    cardEl.style.setProperty('--tide','48px');
+    msgEl.innerHTML='Beach cleared! 🏖️ <small>Every crab found, in '+timerEl.textContent+'.</small>';
+  }
+
+  function updateCount(){ crabEl.textContent='🦀 '+Math.max(0,crabs-flags); }
+  function startClock(){
+    t0=Date.now();
+    tick=setInterval(()=>{
+      const s=Math.floor((Date.now()-t0)/1000);
+      timerEl.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+    },500);
+  }
+  function stopClock(){ if(tick) clearInterval(tick); tick=null; }
+  function setMode(f){ flagMode=f; digBtn.setAttribute('aria-pressed',String(!f)); flagBtn.setAttribute('aria-pressed',String(f)); }
+
+  function focusCell(i){ cursor=i; cells.forEach(c=>c.el.tabIndex=-1); cells[i].el.tabIndex=0; }
+  boardEl.addEventListener('keydown', e=>{
+    const x=cursor%cols, y=(cursor/cols)|0; let next=null;
+    if(e.key==='ArrowLeft') next=y*cols+Math.max(0,x-1);
+    if(e.key==='ArrowRight') next=y*cols+Math.min(cols-1,x+1);
+    if(e.key==='ArrowUp') next=Math.max(0,y-1)*cols+x;
+    if(e.key==='ArrowDown') next=Math.min(rows-1,y+1)*cols+x;
+    if(next!==null){ e.preventDefault(); focusCell(next); cells[next].el.focus(); return; }
+    if(e.key===' '||e.key==='Enter'){ e.preventDefault(); dig(cells[cursor]); }
+    if(e.key.toLowerCase()==='f'){ e.preventDefault(); toggleFlag(cells[cursor]); }
+  });
+
+  document.querySelectorAll('.chip').forEach(ch=>ch.addEventListener('click',()=>{ level=ch.dataset.level; build(); }));
+  document.getElementById('restart').addEventListener('click', build);
+  digBtn.addEventListener('click',()=>setMode(false));
+  flagBtn.addEventListener('click',()=>setMode(true));
+  soundBtn.addEventListener('click',()=>{
+    soundOn=!soundOn; unlockAudio();
+    soundBtn.setAttribute('aria-pressed',String(soundOn));
+    soundBtn.textContent=soundOn?'🔊':'🔇';
+    if(soundOn) sFlag();
+  });
+  // stop Safari's pinch-zoom and double-tap zoom during play
+  document.addEventListener('gesturestart', e=>e.preventDefault());
+  let lastTouch=0;
+  document.addEventListener('touchend', e=>{
+    const now=Date.now();
+    if(now-lastTouch<320) e.preventDefault();
+    lastTouch=now;
+  },{passive:false});
+
+  build();
+})();
+</script>
+</body>
+</html>

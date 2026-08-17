@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Beach Games">
+<title>Beach Games</title>
+<style>
+  :root{
+    --deep:#0B6E7A; --sea:#1BA4B4; --sand:#F3C97F; --sand-dark:#D9A855;
+    --shell:#FFF7EA; --ink:#173A4A;
+    --display:"Chalkboard SE","Marker Felt","Comic Sans MS",system-ui,sans-serif;
+    --body:"Avenir Next","Avenir",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0; min-height:100vh; font-family:var(--body); color:var(--ink);
+    background:radial-gradient(120% 80% at 50% -10%, #7FE0E8 0%, var(--sea) 45%, var(--deep) 100%);
+    display:flex; align-items:center; justify-content:center;
+    padding:max(20px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+    -webkit-user-select:none; user-select:none;
+  }
+  .card{width:min(560px,100%); background:var(--shell); border-radius:28px; padding:26px;
+    box-shadow:0 16px 0 rgba(11,110,122,.28), 0 28px 56px rgba(9,60,70,.35); text-align:center;}
+  h1{font-family:var(--display); font-size:clamp(28px,6vw,40px); margin:0;}
+  p.sub{margin:4px 0 22px; font-size:14px; font-weight:600; color:#5C7C89;}
+  a.game{
+    display:flex; align-items:center; gap:16px; text-align:left; text-decoration:none; color:var(--ink);
+    background:var(--sand); border-radius:20px; padding:18px 20px; margin-bottom:14px;
+    box-shadow:inset 0 -5px 0 rgba(150,95,20,.3);
+  }
+  a.game:active{transform:translateY(2px);}
+  a.game .emoji{font-size:42px; line-height:1;}
+  a.game strong{display:block; font-family:var(--display); font-size:22px;}
+  a.game span{font-size:13px; font-weight:600; color:#6B5029;}
+  .tip{margin:18px 0 0; font-size:12.5px; line-height:1.5; color:#5C7C89;}
+</style>
+</head>
+<body>
+  <main class="card">
+    <h1>Beach Games</h1>
+    <p class="sub">Two little games for the rock pool.</p>
+
+    <a class="game" href="crab-patch-ipad.html">
+      <span class="emoji">🦀</span>
+      <span><strong>Crab Patch</strong><span>Dig the sand, don't wake the crabs.</span></span>
+    </a>
+
+    <a class="game" href="net-the-fish-ipad.html">
+      <span class="emoji">🐠</span>
+      <span><strong>Net the Fish</strong><span>Sweep up fish before time runs out.</span></span>
+    </a>
+
+    <p class="tip">Tap Share → Add to Home Screen to keep these on the iPad. They work without internet after the first load.</p>
+  </main>
+</body>
+</html>
